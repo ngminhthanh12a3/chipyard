@@ -237,6 +237,15 @@ cd "$RDIR"
         done
 
         git submodule update --init --recursive --force || exit 1
+
+        for s in generators/{rocket-chip,ara,caliptra-aes-acc,compress-acc,cva6,fft-generator,gemmini,ibex,mempress,nvdla,radiance,riscv-sodor,saturn,tacit,vexiiriscv} \
+                 sims/firesim tools/dsptools tools/rocket-dsp-utils; do
+          [ -e "$s/.git" ] && echo "== $s" && git -C "$s" reset --hard HEAD
+        done
+
+        # check: the first should list folders, the second should print nothing
+        ls generators/rocket-chip/src/main/scala | head
+        git -C generators/rocket-chip status --short | head
     )
 )
 
