@@ -217,7 +217,26 @@ cd "$RDIR"
     (
         set -x
         git_submodule_exclude _skip
-        git submodule update --init --recursive || exit 1
+
+        git submodule init
+        git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | while read -r key path; do
+            name=$(echo "$key" | sed -E 's/^submodule\.(.*)\.path$/\1/')
+            url=$(git config -f .gitmodules --get "submodule.$name.url")
+
+            # Get the exact commit SHA expected by the parent repo
+            commit=$(git ls-tree HEAD "$path" | awk '{print $3}')
+
+            if [ -d "$path" ] && [ -n "$(ls -A "$path")" ]; then
+                echo "Initializing existing non-empty directory: $path"
+                git -C "$path" init
+                git -C "$path" remote add origin "$url" 2>/dev/null || git -C "$path" remote set-url origin "$url"
+                git -C "$path" fetch origin
+                # --mixed (default) updates the index to match the commit without deleting your existing files
+                git -C "$path" reset "$commit"
+            fi
+        done
+
+        git submodule update --init --recursive --force || exit 1
     )
 )
 
